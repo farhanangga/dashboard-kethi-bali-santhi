@@ -129,10 +129,10 @@
                     <div class="bg-white p-6 rounded-2xl shadow-[0_2px_20px_rgba(0,0,0,0.05)]">
                         <div class="flex justify-between items-center mb-3">
                             <h4 class="font-semibold text-gray-800">Kendaraan Non Registrasi</h4>
-                            <div class="flex flex-wrap gap-2 text-xs sm:text-sm">
-                                <button class="bg-blue-600 text-white px-3 py-1 rounded-full">7 Hari</button>
-                                <button class="border px-3 py-1 rounded-full text-gray-600">14 Hari</button>
-                                <button class="border px-3 py-1 rounded-full text-gray-600">1 Bulan</button>
+                            <div class="range-group flex flex-wrap gap-2 text-xs sm:text-sm" data-chart="chartKNRegstrasi">
+                                <button data-range="7" class="range-btn bg-blue-600 text-white border border-blue-600 px-3 py-1 rounded-full">7 Hari</button>
+                                <button data-range="14" class="range-btn border px-3 py-1 rounded-full text-gray-600">14 Hari</button>
+                                <button data-range="month" class="range-btn border px-3 py-1 rounded-full text-gray-600">1 Bulan</button>
                             </div>
                         </div>
                         <canvas id="chartKNRegstrasi" height="180"></canvas>
@@ -142,10 +142,10 @@
                     <div class="bg-white p-6 rounded-2xl shadow-[0_2px_20px_rgba(0,0,0,0.05)]">
                         <div class="flex justify-between items-center mb-3">
                             <h4 class="font-semibold text-gray-800">Kendaraan Belum Ditindak</h4>
-                            <div class="flex flex-wrap gap-2 text-xs sm:text-sm">
-                                <button class="bg-blue-600 text-white px-3 py-1 rounded-full">7 Hari</button>
-                                <button class="border px-3 py-1 rounded-full text-gray-600">14 Hari</button>
-                                <button class="border px-3 py-1 rounded-full text-gray-600">1 Bulan</button>
+                            <div class="range-group flex flex-wrap gap-2 text-xs sm:text-sm" data-chart="chartBDitindak">
+                                <button data-range="7" class="range-btn bg-blue-600 text-white border border-blue-600 px-3 py-1 rounded-full">7 Hari</button>
+                                <button data-range="14" class="range-btn border px-3 py-1 rounded-full text-gray-600">14 Hari</button>
+                                <button data-range="month" class="range-btn border px-3 py-1 rounded-full text-gray-600">1 Bulan</button>
                             </div>
                         </div>
                         <canvas id="chartBDitindak" height="180"></canvas>
@@ -155,10 +155,10 @@
                     <div class="bg-white p-6 rounded-2xl shadow-[0_2px_20px_rgba(0,0,0,0.05)]">
                         <div class="flex justify-between items-center mb-3">
                             <h4 class="font-semibold text-gray-800">Penindakan Surat Peringatan</h4>
-                            <div class="flex flex-wrap gap-2 text-xs sm:text-sm">
-                                <button class="bg-blue-600 text-white px-3 py-1 rounded-full">7 Hari</button>
-                                <button class="border px-3 py-1 rounded-full text-gray-600">14 Hari</button>
-                                <button class="border px-3 py-1 rounded-full text-gray-600">1 Bulan</button>
+                            <div class="range-group flex flex-wrap gap-2 text-xs sm:text-sm" data-chart="chartOnStay">
+                                <button data-range="7" class="range-btn bg-blue-600 text-white border border-blue-600 px-3 py-1 rounded-full">7 Hari</button>
+                                <button data-range="14" class="range-btn border px-3 py-1 rounded-full text-gray-600">14 Hari</button>
+                                <button data-range="month" class="range-btn border px-3 py-1 rounded-full text-gray-600">1 Bulan</button>
                             </div>
                         </div>
                         <canvas id="chartOnStay" height="180"></canvas>
@@ -168,10 +168,10 @@
                     <div class="bg-white p-6 rounded-2xl shadow-[0_2px_20px_rgba(0,0,0,0.05)]">
                         <div class="flex justify-between items-center mb-3">
                             <h4 class="font-semibold text-gray-800">Penindakan Surat Tilang</h4>
-                            <div class="flex flex-wrap gap-2 text-xs sm:text-sm">
-                                <button class="bg-blue-600 text-white px-3 py-1 rounded-full">7 Hari</button>
-                                <button class="border px-3 py-1 rounded-full text-gray-600">14 Hari</button>
-                                <button class="border px-3 py-1 rounded-full text-gray-600">1 Bulan</button>
+                            <div class="range-group flex flex-wrap gap-2 text-xs sm:text-sm" data-chart="chartOverStay">
+                                <button data-range="7" class="range-btn bg-blue-600 text-white border border-blue-600 px-3 py-1 rounded-full">7 Hari</button>
+                                <button data-range="14" class="range-btn border px-3 py-1 rounded-full text-gray-600">14 Hari</button>
+                                <button data-range="month" class="range-btn border px-3 py-1 rounded-full text-gray-600">1 Bulan</button>
                             </div>
                         </div>
                         <canvas id="chartOverStay" height="180"></canvas>
@@ -200,9 +200,59 @@
   </script>
 
 <script>
-const labels = ["11/08/25","12/08/25","13/08/25","14/08/25","15/08/25","16/08/25","17/08/25"];
+/* =========================================================
+   RENTANG TANGGAL
+   - "7"     : 7 hari terakhir (termasuk hari ini)
+   - "14"    : 14 hari terakhir (termasuk hari ini)
+   - "month" : 1 bulan = 30 hari terakhir (termasuk hari ini)
+   ========================================================= */
+function getDateRange(range, endDate = new Date()) {
+  const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+  const days = range === "month" ? 30 : Number(range);
+  const start = new Date(end);
+  start.setDate(end.getDate() - (days - 1));
+  const dates = [];
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    dates.push(new Date(d));
+  }
+  return dates;
+}
 
-// 🔹 Opsi global chart
+function formatLabel(d) {
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const yy = String(d.getFullYear()).slice(-2);
+  return `${dd}/${mm}/${yy}`;
+}
+
+/* =========================================================
+   SUMBER DATA
+   Sementara data dummy (konsisten per tanggal).
+   GANTI dengan fetch ke API/backend, contoh:
+     const res = await fetch(`/api/${chartId}?range=${range}`);
+     return await res.json();   // { labels: [...], series: [[...],[...]] }
+   ========================================================= */
+function pseudoRandom(seed) {
+  const x = Math.sin(seed * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function getChartData(cfg, range) {
+  const dates = getDateRange(range);
+  const labels = dates.map(formatLabel);
+  const series = cfg.series.map((s, sIdx) =>
+    dates.map(d => {
+      const serial = Math.floor(d.getTime() / 86400000);
+      const r = pseudoRandom(serial * 31 + cfg.seed * 7 + sIdx * 101);
+      return Math.round((s.base + r * s.range) / 100) * 100;
+    })
+  );
+  return { labels, series };
+}
+
+/* =========================================================
+   OPSI CHART
+   ========================================================= */
 const chartOptions = {
     responsive: true,
     plugins: {
@@ -210,7 +260,7 @@ const chartOptions = {
             display: true,
             position: 'bottom',
             labels: {
-                usePointStyle: true, 
+                usePointStyle: true,
                 pointStyle: 'circle',
                 boxWidth: 6,
                 padding: 15,
@@ -243,179 +293,136 @@ const chartOptions = {
         x: { grid: { display: false } }
     },
     elements: {
-        point: {
-            radius: 4,
-            hoverRadius: 6,
-            backgroundColor: "#fff",
-            borderWidth: 2
-        },
-        line: {
-            borderWidth: 2.5
-        }
+        point: { radius: 4, hoverRadius: 6, backgroundColor: "#fff", borderWidth: 2 },
+        line: { borderWidth: 2.5 }
     },
-    interaction: {
-        mode: "index",
-        intersect: false
-    },
-    animation: {
-        duration: 800,
-        easing: "easeOutQuart"
-    }
+    interaction: { mode: "index", intersect: false },
+    animation: { duration: 800, easing: "easeOutQuart" }
 };
-
-    // --- DIAGRAM BATANG ---
 
 const barChartOptions = {
     ...chartOptions,
-    elements: {
-        bar: {
-            borderRadius: 3,
-            barThickness: 8,
-            maxBarThickness: 12,
-        }
+    elements: { bar: { borderRadius: 3 } },
+    scales: {
+        x: { offset: true, grid: { display: false } },
+        y: chartOptions.scales.y
     }
 };
 
-new Chart(document.getElementById("chartKNRegstrasi"), {
-  type: "bar",
-  data: {
-    labels,
-    datasets: [
-      {
-        label: "Plat DK",
-        data: [14000,16000,6000,15000,13000,17000,21000],
-        backgroundColor: "#0095FF",
-        barThickness: "flex", 
-        categoryPercentage: 0.6,  
-        barPercentage: 0.7       
-      },
-      {
-        label: "Plat Non DK",
-        data: [11000,12000,22000,8000,14000,11000,10000],
-        backgroundColor: "#07E098",
-        barThickness: "flex",
-        categoryPercentage: 0.6,
-        barPercentage: 0.7
-      }
-    ]
-  },
-  options: {
-    ...barChartOptions,
-    scales: {
-      x: {
-        offset: true, 
-        grid: { display: false }
-      },
-      y: barChartOptions.scales.y
-    }
-  }
-});
-
-new Chart(document.getElementById("chartBDitindak"), {
-  type: "bar",
-  data: {
-    labels,
-    datasets: [
-      {
-        label: "Plat DK",
-        data: [14000,16000,6000,15000,13000,17000,21000],
-        backgroundColor: "#0095FF",
-        barThickness: "flex", 
-        categoryPercentage: 0.6,  
-        barPercentage: 0.7       
-      },
-      {
-        label: "Plat Non DK",
-        data: [11000,12000,22000,8000,14000,11000,10000],
-        backgroundColor: "#00E096",
-        barThickness: "flex",
-        categoryPercentage: 0.6,
-        barPercentage: 0.7
-      }
-    ]
-  },
-  options: {
-    ...barChartOptions,
-    scales: {
-      x: {
-        offset: true, 
-        grid: { display: false }
-      },
-      y: barChartOptions.scales.y
-    }
-  }
-});
-
-function createGradient(ctx, color) {
-    const chartArea = ctx.chart?.chartArea;
-    if (!chartArea) return color; // fallback kalau chart belum dirender
-
-    const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-    gradient.addColorStop(0, color); // warna utama di atas
-    gradient.addColorStop(1, "rgba(255,255,255,0)"); // transparan total di bawah
-    return gradient;
+function createGradient(chart, color) {
+    const area = chart.chartArea;
+    if (!area) return color; // fallback kalau chart belum dirender
+    const g = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    g.addColorStop(0, color);
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    return g;
 }
 
-// --- DIAGRAM GARIS ---
-new Chart(document.getElementById("chartOnStay").getContext("2d"), {
-    type: "line",
-    data: {
-        labels,
-        datasets: [
-            {
-                label: " Registrasi",
-                data: [18000,15000,4000,6000,8000,9000,13000],
-                fill: true,
-                backgroundColor: (context) => createGradient(context.chart.ctx, "#009DFF51"),
-                borderColor: "#0095FF",
-                tension: 0.4,
-                pointRadius: 4,
-                pointBackgroundColor: "#0095FF",
-            },
-            {
-                label: " Non Registrasi",
-                data: [20000,17000,9000,13000,15000,16000,21000],
-                fill: true,
-                backgroundColor: (context) => createGradient(context.chart.ctx, "#00E09653"),
-                borderColor: "#00E096",
-                tension: 0.4,
-                pointRadius: 4,
-                pointBackgroundColor: "#00E096",
-            }
-        ]
-    },
-    options: chartOptions
+/* =========================================================
+   KONFIGURASI SEMUA CHART
+   ========================================================= */
+const chartConfigs = [
+  {
+    id: "chartKNRegstrasi", type: "bar", seed: 21,
+    series: [
+      { label: "Plat DK",     color: "#0095FF", base: 6000, range: 16000 },
+      { label: "Plat Non DK", color: "#07E098", base: 8000, range: 15000 }
+    ]
+  },
+  {
+    id: "chartBDitindak", type: "bar", seed: 22,
+    series: [
+      { label: "Plat DK",     color: "#0095FF", base: 6000, range: 16000 },
+      { label: "Plat Non DK", color: "#00E096", base: 8000, range: 15000 }
+    ]
+  },
+  {
+    id: "chartOnStay", type: "line", seed: 23,
+    series: [
+      { label: " Registrasi",     color: "#0095FF", fill: "#009DFF51", base: 4000, range: 15000 },
+      { label: " Non Registrasi", color: "#00E096", fill: "#00E09653", base: 9000, range: 13000 }
+    ]
+  },
+  {
+    id: "chartOverStay", type: "line", seed: 24,
+    series: [
+      { label: " Registrasi",     color: "#0095FF", fill: "#009DFF51", base: 2000, range: 9000 },
+      { label: " Non Registrasi", color: "#07E098", fill: "#00E09653", base: 9000, range: 12000 }
+    ]
+  }
+];
+
+/* =========================================================
+   BUAT CHART + UPDATE SAAT TOMBOL DIKLIK
+   ========================================================= */
+const charts = {};
+
+function buildDatasets(cfg, data) {
+  return cfg.series.map((s, i) => {
+    if (cfg.type === "bar") {
+      return {
+        label: s.label,
+        data: data.series[i],
+        backgroundColor: s.color,
+        barThickness: "flex",
+        categoryPercentage: 0.6,
+        barPercentage: 0.7
+      };
+    }
+    return {
+      label: s.label,
+      data: data.series[i],
+      fill: true,
+      backgroundColor: (ctx) => createGradient(ctx.chart, s.fill),
+      borderColor: s.color,
+      tension: 0.4,
+      pointRadius: 4,
+      pointBackgroundColor: s.color
+    };
+  });
+}
+
+chartConfigs.forEach(cfg => {
+  const data = getChartData(cfg, "7");
+  charts[cfg.id] = new Chart(document.getElementById(cfg.id), {
+    type: cfg.type,
+    data: { labels: data.labels, datasets: buildDatasets(cfg, data) },
+    options: cfg.type === "bar" ? barChartOptions : chartOptions
+  });
 });
 
-// --- DIAGRAM GARIS ---
-new Chart(document.getElementById("chartOverStay").getContext("2d"), {
-    type: "line",
-    data: {
-        labels,
-        datasets: [
-            {
-                label: " Registrasi",
-                data: [10000,9000,2000,5000,7000,8000,10000],
-                fill: true,
-                backgroundColor: (context) => createGradient(context.chart.ctx, "#009DFF51"),
-                borderColor: "#0095FF",
-                tension: 0.4,
-                pointRadius: 4,
-                pointBackgroundColor: "#0095FF",
-            },
-            {
-                label: " Non Registrasi",
-                data: [18000,16000,9000,12000,14000,15000,20000],
-                fill: true,
-                backgroundColor: (context) => createGradient(context.chart.ctx, "#00E09653"),
-                borderColor: "#07E098",
-                tension: 0.4,
-                pointRadius: 4,
-                pointBackgroundColor: "#07E098",
-            }
-        ]
-    },
-    options: chartOptions
+function updateChart(chartId, range) {
+  const cfg = chartConfigs.find(c => c.id === chartId);
+  const chart = charts[chartId];
+  const data = getChartData(cfg, range);
+
+  chart.data.labels = data.labels;
+  chart.data.datasets.forEach((ds, i) => { ds.data = data.series[i]; });
+
+  // titik pada line chart dikecilkan jika datanya banyak
+  if (cfg.type === "line") {
+    const r = data.labels.length > 14 ? 2 : 4;
+    chart.data.datasets.forEach(ds => { ds.pointRadius = r; });
+  }
+  chart.update();
+}
+
+const ACTIVE = ["bg-blue-600", "text-white", "border-blue-600"];
+const INACTIVE = ["text-gray-600"];
+
+document.querySelectorAll(".range-group").forEach(group => {
+  const chartId = group.dataset.chart;
+  group.querySelectorAll(".range-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      group.querySelectorAll(".range-btn").forEach(b => {
+        b.classList.remove(...ACTIVE);
+        b.classList.add(...INACTIVE);
+      });
+      btn.classList.remove(...INACTIVE);
+      btn.classList.add(...ACTIVE);
+      updateChart(chartId, btn.dataset.range);
+    });
+  });
 });
 </script>
 
