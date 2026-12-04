@@ -141,10 +141,10 @@
                     <div class="bg-white  rounded-lg  p-4 shadow-[0_2px_20px_rgba(0,0,0,0.05)]">
                         <div class="flex justify-between items-center mb-4">
                         <h3 class="font-semibold text-gray-800">Total Registrasi Periode</h3>
-                        <div class="flex flex-wrap gap-2 text-xs sm:text-sm">
-                          <button class="bg-blue-600 text-white px-3 py-1 rounded-full">7 Hari</button>
-                          <button class="border px-3 py-1 rounded-full text-gray-600">14 Hari</button>
-                          <button class="border px-3 py-1 rounded-full text-gray-600">1 Bulan</button>
+                        <div class="range-group flex flex-wrap gap-2 text-xs sm:text-sm" data-chart="lineChart">
+                          <button data-range="7" class="range-btn bg-blue-600 text-white border border-blue-600 px-3 py-1 rounded-full">7 Hari</button>
+                          <button data-range="14" class="range-btn border px-3 py-1 rounded-full text-gray-600">14 Hari</button>
+                          <button data-range="month" class="range-btn border px-3 py-1 rounded-full text-gray-600">1 Bulan</button>
                         </div>
                         </div>
                         <canvas id="lineChart" height="180"></canvas>
@@ -178,15 +178,65 @@
     });
   </script>
 <script>
+  /* =========================================================
+     RENTANG TANGGAL
+     - "7"     : 7 hari terakhir (termasuk hari ini)
+     - "14"    : 14 hari terakhir (termasuk hari ini)
+     - "month" : 1 bulan = 30 hari terakhir (termasuk hari ini)
+     ========================================================= */
+  function getDateRange(range, endDate = new Date()) {
+    const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+    const days = range === "month" ? 30 : Number(range);
+    const start = new Date(end);
+    start.setDate(end.getDate() - (days - 1));
+    const dates = [];
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      dates.push(new Date(d));
+    }
+    return dates;
+  }
 
-  const ctxLine = document.getElementById("lineChart");
-  new Chart(ctxLine, {
+  function formatLabel(d) {
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yy = String(d.getFullYear()).slice(-2);
+    return `${dd}/${mm}/${yy}`;
+  }
+
+  /* =========================================================
+     SUMBER DATA
+     Sementara data dummy (konsisten per tanggal).
+     GANTI dengan fetch ke API/backend, contoh:
+       const res = await fetch(`/api/registrasi?range=${range}`);
+       return await res.json();   // { labels: [...], values: [...] }
+     ========================================================= */
+  function pseudoRandom(seed) {
+    const x = Math.sin(seed * 12.9898) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  function getLineData(range) {
+    const dates = getDateRange(range);
+    return {
+      labels: dates.map(formatLabel),
+      values: dates.map(d => {
+        const serial = Math.floor(d.getTime() / 86400000);
+        return Math.round(8 + pseudoRandom(serial * 31) * 30);
+      })
+    };
+  }
+
+  /* =========================================================
+     LINE CHART
+     ========================================================= */
+  const initial = getLineData("7");
+  const lineChart = new Chart(document.getElementById("lineChart"), {
     type: "line",
     data: {
-      labels: ["11/08/25", "12/08/25", "13/08/25", "14/08/25", "15/08/25", "16/08/25", "17/08/25"],
+      labels: initial.labels,
       datasets: [{
         label: "Registrasi",
-        data: [20, 35, 15, 18, 10, 12, 25],
+        data: initial.values,
         fill: true,
         borderColor: "#0095FF",
         backgroundColor: "#009DFF51",
@@ -205,8 +255,37 @@
     }
   });
 
+  function updateLineChart(range) {
+    const data = getLineData(range);
+    lineChart.data.labels = data.labels;
+    lineChart.data.datasets[0].data = data.values;
+    // titik dikecilkan jika datanya banyak
+    lineChart.data.datasets[0].pointRadius = data.labels.length > 14 ? 3 : 5;
+    lineChart.update();
+  }
+
+  const ACTIVE = ["bg-blue-600", "text-white", "border-blue-600"];
+  const INACTIVE = ["text-gray-600"];
+
+  document.querySelectorAll(".range-group").forEach(group => {
+    group.querySelectorAll(".range-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        group.querySelectorAll(".range-btn").forEach(b => {
+          b.classList.remove(...ACTIVE);
+          b.classList.add(...INACTIVE);
+        });
+        btn.classList.remove(...INACTIVE);
+        btn.classList.add(...ACTIVE);
+        updateLineChart(btn.dataset.range);
+      });
+    });
+  });
+
+  /* =========================================================
+     DOUGHNUT CHART (tidak berubah)
+     ========================================================= */
   const ctxPie = document.getElementById("pieChart");
-  
+
   new Chart(ctxPie, {
     type: "doughnut",
     data: {
@@ -221,15 +300,15 @@
       }]
     },
     options: {
-      cutout: "60%",         
-      aspectRatio: 1.5,      
+      cutout: "60%",
+      aspectRatio: 1.5,
       plugins: {
         legend: {
           position: "bottom",
           labels: {
-            usePointStyle: true, 
+            usePointStyle: true,
             pointStyle: "circle",
-            boxWidth: 10,        
+            boxWidth: 10,
             boxHeight: 10
           }
         }
