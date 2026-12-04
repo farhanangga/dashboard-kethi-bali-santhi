@@ -138,10 +138,10 @@
           <div class="bg-white p-6 rounded-2xl shadow-[0_2px_20px_rgba(0,0,0,0.05)]">
             <div class="flex justify-between items-center mb-3">
               <h4 class="font-semibold text-gray-800">Cetak RFID</h4>
-              <div class="flex flex-wrap gap-2 text-xs sm:text-sm">
-                <button class="bg-blue-600 text-white px-3 py-1 rounded-full">7 Hari</button>
-                <button class="border px-3 py-1 rounded-full text-gray-600">14 Hari</button>
-                <button class="border px-3 py-1 rounded-full text-gray-600">1 Bulan</button>
+              <div class="range-group flex flex-wrap gap-2 text-xs sm:text-sm" data-chart="chartCRFID">
+                <button data-range="7" class="range-btn bg-blue-600 text-white border border-blue-600 px-3 py-1 rounded-full">7 Hari</button>
+                <button data-range="14" class="range-btn border px-3 py-1 rounded-full text-gray-600">14 Hari</button>
+                <button data-range="month" class="range-btn border px-3 py-1 rounded-full text-gray-600">1 Bulan</button>
               </div>
             </div>
             <canvas id="chartCRFID" height="180"></canvas>
@@ -150,10 +150,10 @@
           <div class="bg-white p-6 rounded-2xl shadow-[0_2px_20px_rgba(0,0,0,0.05)]">
             <div class="flex justify-between items-center mb-3">
               <h4 class="font-semibold text-gray-800">Cetak Alamat</h4>
-              <div class="flex flex-wrap gap-2 text-xs sm:text-sm">
-                <button class="bg-blue-600 text-white px-3 py-1 rounded-full">7 Hari</button>
-                <button class="border px-3 py-1 rounded-full text-gray-600">14 Hari</button>
-                <button class="border px-3 py-1 rounded-full text-gray-600">1 Bulan</button>
+              <div class="range-group flex flex-wrap gap-2 text-xs sm:text-sm" data-chart="chartCAlamat">
+                <button data-range="7" class="range-btn bg-blue-600 text-white border border-blue-600 px-3 py-1 rounded-full">7 Hari</button>
+                <button data-range="14" class="range-btn border px-3 py-1 rounded-full text-gray-600">14 Hari</button>
+                <button data-range="month" class="range-btn border px-3 py-1 rounded-full text-gray-600">1 Bulan</button>
               </div>
             </div>
             <canvas id="chartCAlamat" height="180"></canvas>
@@ -183,8 +183,59 @@
 
   <!-- CHART.JS -->
   <script>
-    const labels = ["11/08/25","12/08/25","13/08/25","14/08/25","15/08/25","16/08/25","17/08/25"];
+    /* =========================================================
+       RENTANG TANGGAL
+       - "7"     : 7 hari terakhir (termasuk hari ini)
+       - "14"    : 14 hari terakhir (termasuk hari ini)
+       - "month" : 1 bulan = 30 hari terakhir (termasuk hari ini)
+       ========================================================= */
+    function getDateRange(range, endDate = new Date()) {
+      const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+      const days = range === "month" ? 30 : Number(range);
+      const start = new Date(end);
+      start.setDate(end.getDate() - (days - 1));
+      const dates = [];
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        dates.push(new Date(d));
+      }
+      return dates;
+    }
 
+    function formatLabel(d) {
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yy = String(d.getFullYear()).slice(-2);
+      return `${dd}/${mm}/${yy}`;
+    }
+
+    /* =========================================================
+       SUMBER DATA
+       Sementara data dummy (konsisten per tanggal).
+       GANTI dengan fetch ke API/backend, contoh:
+         const res = await fetch(`/api/${chartId}?range=${range}`);
+         return await res.json();   // { labels: [...], series: [[...],[...]] }
+       ========================================================= */
+    function pseudoRandom(seed) {
+      const x = Math.sin(seed * 12.9898) * 43758.5453;
+      return x - Math.floor(x);
+    }
+
+    function getChartData(cfg, range) {
+      const dates = getDateRange(range);
+      const labels = dates.map(formatLabel);
+      const series = cfg.series.map((s, sIdx) =>
+        dates.map(d => {
+          const serial = Math.floor(d.getTime() / 86400000);
+          const r = pseudoRandom(serial * 31 + cfg.seed * 7 + sIdx * 101);
+          return Math.round((s.base + r * s.range) / 100) * 100;
+        })
+      );
+      return { labels, series };
+    }
+
+    /* =========================================================
+       OPSI CHART
+       ========================================================= */
     const chartOptions = {
         responsive: true,
         plugins: {
@@ -192,7 +243,7 @@
                 display: true,
                 position: 'bottom',
                 labels: {
-                    usePointStyle: true, 
+                    usePointStyle: true,
                     pointStyle: 'circle',
                     boxWidth: 6,
                     padding: 15
@@ -225,103 +276,91 @@
             x: { grid: { display: false } }
         },
         elements: {
-            point: {
-                radius: 4,
-                hoverRadius: 6,
-                backgroundColor: "#fff",
-                borderWidth: 2
-            },
-            line: {
-                borderWidth: 2.5
-            }
+            point: { radius: 4, hoverRadius: 6, backgroundColor: "#fff", borderWidth: 2 },
+            line: { borderWidth: 2.5 }
         },
-        interaction: {
-            mode: "index",
-            intersect: false
-        },
-        animation: {
-            duration: 800,
-            easing: "easeOutQuart"
-        }
+        interaction: { mode: "index", intersect: false },
+        animation: { duration: 800, easing: "easeOutQuart" }
     };
 
     const barChartOptions = {
         ...chartOptions,
-        elements: {
-            bar: {
-                borderRadius: 3,
-            }
+        elements: { bar: { borderRadius: 3 } },
+        scales: {
+            x: { offset: true, grid: { display: false } },
+            y: chartOptions.scales.y
         }
     };
 
-    new Chart(document.getElementById("chartCRFID"), {
-    type: "bar",
-    data: {
-        labels,
-        datasets: [
-        {
-            label: "Plat DK",
-            data: [14000,16000,6000,15000,13000,17000,21000],
-            backgroundColor: "#0095FF",
-            barThickness: "flex", 
-            categoryPercentage: 0.6,  
-            barPercentage: 0.7       
-        },
-        {
-            label: "Plat Non DK",
-            data: [11000,12000,22000,8000,14000,11000,10000],
-            backgroundColor: "#00E096",
+    /* =========================================================
+       KONFIGURASI CHART
+       ========================================================= */
+    const chartConfigs = [
+      {
+        id: "chartCRFID", seed: 11,
+        series: [
+          { label: "Plat DK",     color: "#0095FF", base: 6000, range: 16000 },
+          { label: "Plat Non DK", color: "#00E096", base: 8000, range: 15000 }
+        ]
+      },
+      {
+        id: "chartCAlamat", seed: 12,
+        series: [
+          { label: "Plat DK",     color: "#0095FF", base: 6000, range: 16000 },
+          { label: "Plat Non DK", color: "#00E096", base: 8000, range: 15000 }
+        ]
+      }
+    ];
+
+    /* =========================================================
+       BUAT CHART + UPDATE SAAT TOMBOL DIKLIK
+       ========================================================= */
+    const charts = {};
+
+    chartConfigs.forEach(cfg => {
+      const data = getChartData(cfg, "7");
+      charts[cfg.id] = new Chart(document.getElementById(cfg.id), {
+        type: "bar",
+        data: {
+          labels: data.labels,
+          datasets: cfg.series.map((s, i) => ({
+            label: s.label,
+            data: data.series[i],
+            backgroundColor: s.color,
             barThickness: "flex",
             categoryPercentage: 0.6,
             barPercentage: 0.7
-        }
-        ]
-    },
-    options: {
-        ...barChartOptions,
-        scales: {
-        x: {
-            offset: true, 
-            grid: { display: false }
+          }))
         },
-        y: barChartOptions.scales.y
-        }
-    }
+        options: barChartOptions
+      });
     });
 
-    new Chart(document.getElementById("chartCAlamat"), {
-    type: "bar",
-    data: {
-        labels,
-        datasets: [
-        {
-            label: "Plat DK",
-            data: [14000,16000,6000,15000,13000,17000,21000],
-            backgroundColor: "#0095FF",
-            barThickness: "flex", 
-            categoryPercentage: 0.6,  
-            barPercentage: 0.7        
-        },
-        {
-            label: "Plat Non DK",
-            data: [11000,12000,22000,8000,14000,11000,10000],
-            backgroundColor: "#00E096",
-            barThickness: "flex",
-            categoryPercentage: 0.6,
-            barPercentage: 0.7
-        }
-        ]
-    },
-    options: {
-        ...barChartOptions,
-        scales: {
-        x: {
-            offset: true, 
-            grid: { display: false }
-        },
-        y: barChartOptions.scales.y
-        }
+    function updateChart(chartId, range) {
+      const cfg = chartConfigs.find(c => c.id === chartId);
+      const chart = charts[chartId];
+      const data = getChartData(cfg, range);
+      chart.data.labels = data.labels;
+      chart.data.datasets.forEach((ds, i) => { ds.data = data.series[i]; });
+      chart.update();
     }
+
+    const ACTIVE = ["bg-blue-600", "text-white", "border-blue-600"];
+    const INACTIVE = ["text-gray-600"];
+
+    document.querySelectorAll(".range-group").forEach(group => {
+      const chartId = group.dataset.chart;
+      group.querySelectorAll(".range-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          group.querySelectorAll(".range-btn").forEach(b => {
+            b.classList.remove(...ACTIVE);
+            b.classList.add(...INACTIVE);
+          });
+          btn.classList.remove(...INACTIVE);
+          btn.classList.add(...ACTIVE);
+          updateChart(chartId, btn.dataset.range);
+        });
+      });
     });
   </script>
 </body>
